@@ -1,0 +1,25 @@
+{
+  "id": "history_tr",
+  "name": "Tarihin Karanlık Sırları",
+  "language": "tr",
+  "voice": "tr-TR-AhmetNeural",
+  "voice_rate": "+8%",
+  "voice_pitch": "-2Hz",
+  "music": "assets/music/dark_mystery_ambient.wav",
+  "music_volume": 0.16,
+  "subtitle": {
+    "font_size_16x9": 48,
+    "font_size_9x16": 66,
+    "text_color": "#FFFFFF",
+    "highlight_color": "#FFD166",
+    "outline_color": "#000000",
+    "max_words_per_line": 3
+  },
+  "default_hashtags": [
+    "#tarih",
+    "#gizem",
+    "#bilinmeyentarih",
+    "#belgesel",
+    "#shorts"
+  ]
+}

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kanal Analizleri — Creator Studio (Demo)</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1f1f1f;
+      --surface-2: #282828;
+      --border: #333333;
+      --text: #f1f1f1;
+      --muted: #aaaaaa;
+      --accent: #3ea6ff;
+      --green: #2ba640;
+      --red: #ff4e45;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 256px;
+      background: #181818;
+      border-right: 1px solid var(--border);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 10px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .brand-icon {
+      width: 30px; height: 22px; background: #ff0033; border-radius: 6px;
+      display: grid; place-items: center; font-size: 12px; color: #fff;
+    }
+    .channel-card {
+      text-align: center;
+      padding: 12px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .avatar {
+      width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 10px;
+      display: grid; place-items: center; font-size: 30px; font-weight: 700;
+      border: 2px solid #444;
+    }
+    .channel-label { font-size: 12px; color: var(--muted); }
+    .channel-name { font-size: 15px; font-weight: 600; margin-top: 2px; }
+    .channel-subs { font-size: 12px; color: var(--accent); margin-top: 4px; }
+
+    .switcher-title { font-size: 11px; text-transform: uppercase; color: var(--muted); padding: 0 10px; letter-spacing: 0.8px; }
+    .switcher { display: flex; flex-direction: column; gap: 6px; }
+    .ch-btn {
+      background: transparent; border: 1px solid transparent; color: var(--text);
+      padding: 10px 12px; border-radius: 10px; text-align: left; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      transition: 0.15s;
+    }
+    .ch-btn:hover { background: var(--surface-2); }
+    .ch-btn.active { background: #263850; border-color: #3ea6ff55; }
+    .ch-btn small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .ch-rev { font-size: 12px; font-weight: 700; color: #4ade80; }
+
+    .nav { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+    .nav-item {
+      padding: 10px 12px; border-radius: 8px; font-size: 14px; color: var(--muted);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .nav-item.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
+
+    /* Main */
+    .main { flex: 1; padding: 24px 32px; overflow-y: auto; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 22px; flex-wrap: wrap; gap: 12px;
+    }
+    .topbar h1 { font-size: 24px; font-weight: 700; }
+    .period-pill {
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; color: var(--text);
+    }
+
+    .tabs {
+      display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
+    }
+    .tab { padding: 10px 0; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; }
+    .tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 600; }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 2.3fr 1fr;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .kpi.highlight { border-color: #2ba640aa; background: #16261a; }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 24px; font-weight: 700; }
+    .kpi-delta { font-size: 12px; color: #4ade80; margin-top: 4px; font-weight: 600; }
+
+    .chart-wrap { width: 100%; height: 220px; position: relative; }
+    svg.chart { width: 100%; height: 100%; overflow: visible; }
+
+    .realtime-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .live-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); margin-right: 6px; animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .rt-big { font-size: 28px; font-weight: 700; margin: 12px 0 4px; }
+    .rt-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+    .bars { display: flex; align-items: flex-end; gap: 3px; height: 86px; margin-bottom: 16px; }
+    .bar { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; opacity: 0.85; }
+
+    .table-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    td { padding: 12px 8px; border-bottom: 1px solid #2a2a2a; }
+    .money { color: #4ade80; font-weight: 700; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      background: #1f3a24; color: #4ade80; font-size: 11px; font-weight: 600;
+    }
+    .footer-note {
+      margin-top: 18px; font-size: 11px; color: #666; text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">▶</div>
+      <span>Studio</span>
+    </div>
+
+    <div class="channel-card">
+      <div class="avatar" id="chAvatar">⏳</div>
+      <div class="channel-label">Kanalınız</div>
+      <div class="channel-name" id="chName">Tarihin Karanlık Sırları</div>
+      <div class="channel-subs" id="chSubs">48,2 B abone</div>
+    </div>
+
+    <div class="switcher-title">Kanallarım (Geçiş Yap)</div>
+    <div class="switcher" id="switcher"></div>
+
+    <div class="nav">
+      <div class="nav-item">Kontrol paneli</div>
+      <div class="nav-item">İçerik</div>
+      <div class="nav-item active">Analizler</div>
+      <div class="nav-item">Gelir ($ USD)</div>
+      <div class="nav-item">Para kazanma</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1>Kanal analizleri — Gelir Özeti</h1>
+      <div class="period-pill">Son 28 gün (16 Kas – 13 Ara 2026) ▾</div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab">Genel Bakış</div>
+      <div class="tab">İçerik</div>
+      <div class="tab">Kitle</div>
+      <div class="tab active">Gelir</div>
+    </div>
+
+    <div class="grid-top">
+      <div class="card">
+        <div class="kpi-row">
+          <div class="kpi highlight">
+            <div class="kpi-label">Tahmini gelir (Son 28 gün)</div>
+            <div class="kpi-val" id="kpiRev">$4.820,40</div>
+            <div class="kpi-delta" id="kpiRevDelta">▲ %42 önceki 28 güne göre</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Görüntüleme</div>
+            <div class="kpi-val" id="kpiViews">1,42 Mn</div>
+            <div class="kpi-delta" id="kpiViewsDelta">▲ %68</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">İzlenme süresi (saat)</div>
+            <div class="kpi-val" id="kpiWatch">118,4 B</div>
+            <div class="kpi-delta">▲ %51</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">RPM (1.000 görüntüleme)</div>
+            <div class="kpi-val" id="kpiRpm">$3,39</div>
+            <div class="kpi-delta">▲ Yüksek</div>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <svg class="chart" id="revChart" viewBox="0 0 700 200"></svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="realtime-title">Gerçek zamanlı</div>
+        <div class="rt-sub"><span class="live-dot"></span>Canlı güncelleniyor</div>
+        <div class="rt-big" id="rtViews">94.812</div>
+        <div class="rt-sub">Görüntüleme · Son 48 saat</div>
+        <div class="bars" id="rtBars"></div>
+        <div style="font-size:13px; color:var(--muted); display:flex; justify-content:space-between; border-top:1px solid var(--border); padding-top:12px;">
+          <span>Bu ayki toplam ödeme:</span>
+          <strong style="color:#4ade80;" id="rtPayout">$4.820,40</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-title">En çok gelir getiren videolar</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Video</th>
+            <th>Durum</th>
+            <th>Görüntüleme</th>
+            <th>RPM</th>
+            <th>Tahmini Gelir</th>
+          </tr>
+        </thead>
+        <tbody id="videoTable"></tbody>
+      </table>
+      <div class="footer-note">Yerel Şaka Simülatörü (Demo)</div>
+    </div>
+  </main>
+
+  <script>
+    const CHANNELS = [
+      {
+        id: "tr",
+        name: "Tarihin Karanlık Sırları",
+        lang: "TR · Tarih & Gizem",
+        avatar: "⏳",
+        bg: "linear-gradient(135deg,#3b2f12,#141008)",
+        subs: "842,5 B abone",
+        rev: "$86.450,90",
+        revDelta: "▲ %112 önceki 28 güne göre",
+        views: "19,6 Mn",
+        viewsDelta: "▲ %128",
+        watch: "1,58 Mn",
+        rpm: "$4,41",
+        rtViews: "1.184.320",
+        points: [40, 52, 48, 65, 78, 72, 95, 110, 128, 122, 145, 162, 178, 195],
+        videos: [
+          ["9 Dağcı -30 Derecede Çadırı İçeriden Kesip Kaçtı!", "Para kazanma açık", "6.920.400", "$4,65", "$32.180,40"],
+          ["Ne FBI Ne Yapay Zekâ Bu 600 Yıllık Kitabı Çözebildi!", "Para kazanma açık", "5.340.100", "$4,45", "$23.760,25"],
+          ["400 Kişiyi Ölümüne Dans Ettiren 1518 Vebası", "Para kazanma açık", "4.120.800", "$4,25", "$17.510,15"],
+          ["1872'de Mürettebatı Buharlaşan Hayalet Gemi", "Para kazanma açık", "3.218.700", "$4,04", "$13.000,10"]
+        ]
+      },
+      {
+        id: "en",
+        name: "Chronicles of the Unexplained",
+        lang: "EN · Global Documentary",
+        avatar: "🧭",
+        bg: "linear-gradient(135deg,#13293d,#0a121a)",
+        subs: "1,84 Mn abone",
+        rev: "$184.620,40",
+        revDelta: "▲ %164 önceki 28 güne göre",
+        views: "28,4 Mn",
+        viewsDelta: "▲ %152",
+        watch: "2,64 Mn",
+        rpm: "$10,85",
+        rtViews: "2.418.920",
+        points: [55, 70, 82, 90, 115, 125, 140, 160, 155, 172, 185, 198, 210, 230],
+        videos: [
+          ["9 Hikers Cut Open Their Tent From Inside at -30°C", "Para kazanma açık", "11.240.500", "$11,40", "$74.820,50"],
+          ["Not Even the FBI or AI Can Read This 600-Year-Old Book", "Para kazanma açık", "7.890.200", "$10,85", "$52.410,30"],
+          ["Ghost Ship Found With Warm Food & ZERO Crew in 1872", "Para kazanma açık", "5.310.800", "$10,45", "$34.680,20"],
+          ["The Terrifying 1518 Plague That Made 400 Dance", "Para kazanma açık", "3.958.500", "$9,95", "$22.709,40"]
+        ]
+      },
+      {
+        id: "lofi",
+        name: "Midnight Lo-Fi & Sleep AI",
+        lang: "Global · Lo-Fi & Ambient",
+        avatar: "🎧",
+        bg: "linear-gradient(135deg,#2b193d,#120b1a)",
+        subs: "512,8 B abone",
+        rev: "$54.920,60",
+        revDelta: "▲ %96 önceki 28 güne göre",
+        views: "11,8 Mn",
+        viewsDelta: "▲ %108",
+        watch: "2,84 Mn",
+        rpm: "$6,40",
+        rtViews: "648.910",
+        points: [45, 50, 58, 62, 66, 70, 74, 82, 88, 92, 96, 105, 112, 120],
+        videos: [
+          ["3 AM Rainy Tokyo — Deep Focus Lo-Fi Beats (2 Hours)", "Para kazanma açık", "4.920.400", "$6,75", "$23.410,20"],
+          ["Dark Academia Study Mix — Cozy Library Ambience", "Para kazanma açık", "3.840.200", "$6,35", "$18.190,15"],
+          ["Cyberpunk Midnight Chill — Coding & Sleep Beats", "Para kazanma açık", "3.039.400", "$5,95", "$13.320,25"]
+        ]
+      }
+    ];
+
+    function renderChart(points) {
+      const svg = document.getElementById("revChart");
+      const max = Math.max(...points) * 1.1;
+      const w = 700, h = 190;
+      const coords = points.map((p, i) => [
+        (i / (points.length - 1)) * w,
+        h - (p / max) * (h - 20)
+      ]);
+      const line = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
+      const area = `${line} L${w},${h} L0,${h} Z`;
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2ba640" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#2ba640" stop-opacity="0.0"/>
+          </linearGradient>
+        </defs>
+        <line x1="0" y1="45" x2="${w}" y2="45" stroke="#2d2d2d" stroke-dasharray="4 4"/>
+        <line x1="0" y1="95" x2="${w}" y2="95" stroke="#2d2d2d" stroke-dasharray="4 4"/>
+        <line x1="0" y1="145" x2="${w}" y2="145" stroke="#2d2d2d" stroke-dasharray="4 4"/>
+        <path d="${area}" fill="url(#g)"/>
+        <path d="${line}" fill="none" stroke="#4ade80" stroke-width="3.2" stroke-linecap="round"/>
+      `;
+    }
+
+    function renderBars(seed) {
+      const el = document.getElementById("rtBars");
+      el.innerHTML = "";
+      for (let i = 0; i < 24; i++) {
+        const b = document.createElement("div");
+        b.className = "bar";
+        const pct = 22 + ((Math.sin(i * 0.7 + seed) + 1) * 35) + (i * 0.9);
+        b.style.height = Math.min(100, pct) + "%";
+        el.appendChild(b);
+      }
+    }
+
+    function selectChannel(id) {
+      const ch = CHANNELS.find(c => c.id === id) || CHANNELS[0];
+      document.getElementById("chAvatar").textContent = ch.avatar;
+      document.getElementById("chAvatar").style.background = ch.bg;
+      document.getElementById("chName").textContent = ch.name;
+      document.getElementById("chSubs").textContent = ch.subs;
+      document.getElementById("kpiRev").textContent = ch.rev;
+      document.getElementById("kpiRevDelta").textContent = ch.revDelta;
+      document.getElementById("kpiViews").textContent = ch.views;
+      document.getElementById("kpiViewsDelta").textContent = ch.viewsDelta;
+      document.getElementById("kpiWatch").textContent = ch.watch;
+      document.getElementById("kpiRpm").textContent = ch.rpm;
+      document.getElementById("rtViews").textContent = ch.rtViews;
+      document.getElementById("rtPayout").textContent = ch.rev;
+      renderChart(ch.points);
+      renderBars(CHANNELS.indexOf(ch) * 2.1);
+
+      document.getElementById("videoTable").innerHTML = ch.videos.map(v => `
+        <tr>
+          <td>${v[0]}</td>
+          <td><span class="badge">${v[1]}</span></td>
+          <td>${v[2]}</td>
+          <td>${v[3]}</td>
+          <td class="money">${v[4]}</td>
+        </tr>
+      `).join("");
+
+      document.querySelectorAll(".ch-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.id === ch.id);
+      });
+    }
+
+    const sw = document.getElementById("switcher");
+    CHANNELS.forEach(ch => {
+      const btn = document.createElement("button");
+      btn.className = "ch-btn";
+      btn.dataset.id = ch.id;
+      btn.innerHTML = `<div><strong>${ch.name}</strong><small>${ch.lang}</small></div><span class="ch-rev">${ch.rev}</span>`;
+      btn.onclick = () => selectChannel(ch.id);
+      sw.appendChild(btn);
+    });
+
+    selectChannel("en");
+  </script>
+</body>
+</html>
